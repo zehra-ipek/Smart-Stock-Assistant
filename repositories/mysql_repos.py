@@ -168,7 +168,9 @@ class MySQLSaleRepository:
                 )
 
             conn.commit()
-            return sale    def list_all(self) -> list[Sale]:
+            return sale    
+            
+            def list_all(self) -> list[Sale]:
         with self.db.connect() as conn, conn.cursor() as cur:
             cur.execute("SELECT * FROM sales ORDER BY id DESC")
             sales_rows = cur.fetchall()
