@@ -64,14 +64,15 @@ class SaleItem:
     def gross_profit(self) -> float | None:
         if self.line_cost is None:
             return None
-        return round(self.line_total - self.line_cost, 2)@dataclass
+        return round(self.line_total - self.line_cost, 2)
+@dataclass
 class Sale:
     id: int | None
     cashier_id: int
     total_amount: float
     created_at: str = field(default_factory=lambda: datetime.now().isoformat(timespec="seconds"))
     items: list[SaleItem] = field(default_factory=list)
-
+    
     def to_dict(self) -> dict:
         return {
             "id": self.id,
@@ -79,7 +80,7 @@ class Sale:
             "total_amount": round(self.total_amount, 2),
             "created_at": self.created_at,
             "items": [asdict(i) for i in self.items],
-        }
+            }
 
 
 @dataclass
