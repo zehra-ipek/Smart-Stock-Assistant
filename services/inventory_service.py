@@ -143,6 +143,7 @@ class InventoryService:
                     quantity=qty,
                     unit_price=product.selling_price,
                     line_total=line_total,
+                    unit_cost=product.purchase_price,
                 )
             )
 
