@@ -58,7 +58,32 @@ class MySQLUserRepository:
             user.id = cur.lastrowid
             conn.commit()
             return user
+    def update(self, user: User) -> User:
+        with self.db.connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE users
+                SET full_name = %s, email = %s, password_hash = %s,
+                    is_active = %s
+                WHERE id = %s AND role = 'SUPPLIER'
+                """,
+                (user.full_name, user.email, user.password_hash,
+                 user.is_active, user.id),
+            )
+            if cur.rowcount == 0:
+                raise KeyError("Tedarikçi bulunamadı")
+            conn.commit()
+            return self.get_by_id(user.id)
 
+    def deactivate(self, user_id: int) -> None:
+        with self.db.connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                "UPDATE users SET is_active = FALSE WHERE id = %s AND role = 'SUPPLIER'",
+                (user_id,),
+            )
+            if cur.rowcount == 0:
+                raise KeyError("Tedarikçi bulunamadı")
+            conn.commit()
     @staticmethod
     def _map(row: dict) -> User:
         return User(
@@ -170,7 +195,7 @@ class MySQLSaleRepository:
             conn.commit()
             return sale    
             
-            def list_all(self) -> list[Sale]:
+    def list_all(self) -> list[Sale]:
         with self.db.connect() as conn, conn.cursor() as cur:
             cur.execute("SELECT * FROM sales ORDER BY id DESC")
             sales_rows = cur.fetchall()

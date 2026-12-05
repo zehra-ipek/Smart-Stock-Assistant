@@ -39,6 +39,17 @@ class MemoryUserRepository:
         user.id = self.store.next_id("users")
         self.store.users[user.id] = deepcopy(user)
         return deepcopy(user)
+    def update(self, user: User) -> User:
+        if user.id not in self.store.users:
+            raise KeyError("Tedarikçi bulunamadı")
+        self.store.users[user.id] = deepcopy(user)
+        return deepcopy(user)
+
+    def deactivate(self, user_id: int) -> None:
+        user = self.store.users.get(user_id)
+        if not user:
+            raise KeyError("Tedarikçi bulunamadı")
+        user.is_active = False
 
 
 class MemoryProductRepository:

@@ -1,4 +1,7 @@
 from flask import Blueprint, request, jsonify, session, current_app, g
+from werkzeug.security import generate_password_hash
+
+from domain.models import User
 from api.security import login_required
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
@@ -88,7 +91,100 @@ def api_create_sale():
     except (ValueError, TypeError) as exc:
         return jsonify({"error": str(exc)}), 400
 
+# --- SUPPLIER MANAGEMENT ---
 
+@api_bp.get("/suppliers")
+@login_required({"OWNER"})
+def api_list_suppliers():
+    suppliers = _repos()["users"].list_by_role("SUPPLIER")
+    suppliers = [s for s in suppliers if s.is_active]
+    return jsonify({"suppliers": [s.to_public_dict() for s in suppliers]})
+
+
+@api_bp.post("/suppliers")
+@login_required({"OWNER"})
+def api_create_supplier():
+    data = request.get_json(silent=True) or {}
+    try:
+        supplier = _services()["auth"].register_user(
+            data.get("full_name", ""),
+            data.get("email", ""),
+            data.get("password", ""),
+            "SUPPLIER",
+        )
+        return jsonify({"supplier": supplier.to_public_dict()}), 201
+    except ValueError as exc:
+        return jsonify({"error": str(exc)}), 400
+@api_bp.patch("/suppliers/<int:supplier_id>")
+@login_required({"OWNER"})
+def api_update_supplier(supplier_id: int):
+    data = request.get_json(silent=True) or {}
+    try:
+        supplier = _repos()["users"].get_by_id(supplier_id)
+
+        if not supplier or supplier.role != "SUPPLIER" or not supplier.is_active:
+            return jsonify({"error": "Tedarikçi bulunamadı"}), 404
+
+        full_name = data.get("full_name", supplier.full_name).strip()
+        email = data.get("email", supplier.email).strip().lower()
+
+        if not full_name or not email:
+            return jsonify({"error": "Ad soyad ve e-posta zorunludur."}), 400
+
+        existing = _repos()["users"].get_by_email(email)
+        if existing and existing.id != supplier_id:
+            return jsonify({"error": "Bu e-posta adresi zaten kayıtlı."}), 400
+
+        supplier.full_name = full_name
+        supplier.email = email
+
+        password = data.get("password")
+        if password:
+            if len(password) < 4:
+                return jsonify({"error": "Şifre en az 4 karakter olmalıdır."}), 400
+            supplier.password_hash = generate_password_hash(password)
+
+        updated = _repos()["users"].update(supplier)
+        return jsonify({"supplier": updated.to_public_dict()})
+
+    except KeyError as exc:
+        return jsonify({"error": str(exc)}), 404
+
+
+@api_bp.delete("/suppliers/<int:supplier_id>")
+@login_required({"OWNER"})
+def api_delete_supplier(supplier_id: int):
+    supplier = _repos()["users"].get_by_id(supplier_id)
+
+    if not supplier or supplier.role != "SUPPLIER" or not supplier.is_active:
+        return jsonify({"error": "Tedarikçi bulunamadı"}), 404
+
+    try:
+        _repos()["users"].deactivate(supplier_id)
+        return jsonify({"message": "Tedarikçi pasif hale getirildi."})
+    except KeyError as exc:
+        return jsonify({"error": str(exc)}), 404
+# --- LOW STOCK AND ALERTS ---
+
+@api_bp.get("/inventory/low-stock")
+@login_required({"OWNER", "CASHIER"})
+def api_low_stock_products():
+    products = _repos()["products"].list_all()
+    low_stock_products = [p for p in products if p.is_low_stock]
+
+    return jsonify({
+        "low_stock_products": [p.to_dict() for p in low_stock_products]
+    })
+
+
+@api_bp.get("/alerts")
+@login_required({"OWNER", "CASHIER"})
+def api_list_alerts():
+    alerts = _repos()["alerts"].list_open()
+
+    return jsonify({
+        "alerts": [a.to_dict() for a in alerts]
+    })
 # --- SUPPLIER ORDERS ---
 @api_bp.get("/orders")
 @login_required({"OWNER", "SUPPLIER"})
