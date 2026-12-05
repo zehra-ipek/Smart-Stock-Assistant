@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Tedarikçi Siparişleri (Yaşam Döngüsü Yönetimi)</h2>
+
+{% if user.role == 'OWNER' %}
+<div class="card">
+  <h3>Yeni Taslak Sipariş Oluştur</h3>
+  <form id="orderForm" class="form-row">
+    <select id="supplierId">
+      {% for s in suppliers %}<option value="{{ s.id }}">{{ s.full_name }}</option>{% endfor %}
+    </select>
+    <select id="orderProduct">
+      {% for p in products %}<option value="{{ p.id }}">{{ p.name }} (Alış: {{ "%.2f"|format(p.purchase_price) }} TL)</option>{% endfor %}
+    </select>
+    <input id="orderedQty" type="number" min="1" value="10" required>
+    <input id="notes" placeholder="Sipariş notu">
+    <button type="submit">Taslak Oluştur (DRAFT)</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <table>
+    <thead><tr><th>Sipariş #</th><th>Durum</th><th>Kalemler (Teslim / Sipariş)</th><th>Toplam Maliyet</th><th>İşlemler</th></tr></thead>
+    <tbody>
+      {% for o in orders %}
+      <tr>
+        <td>#{{ o.id }}</td>
+        <td><span class="badge badge-status">{{ o.status }}</span></td>
+        <td>
+          {% for it in o.items %}
+            <div>{{ it.product_name }}: <strong>{{ it.received_qty }} / {{ it.ordered_qty }}</strong>
+            {% if user.role == 'OWNER' and o.status in ['SENT', 'PARTIAL'] and it.received_qty < it.ordered_qty %}
+              <input type="number" min="1" max="{{ it.ordered_qty - it.received_qty }}" value="{{ it.ordered_qty - it.received_qty }}" id="rec_{{ o.id }}_{{ it.product_id }}" style="width:70px">
+              <button onclick="receiveItem({{ o.id }}, {{ it.product_id }})">Teslim Al</button>
+            {% endif %}
+            </div>
+          {% endfor %}
+        </td>
+        <td>{{ "%.2f"|format(o.total_cost) }} TL</td>
+        <td>
+          {% if user.role == 'OWNER' and o.status == 'DRAFT' %}
+            <button onclick="transitionOrder({{ o.id }}, 'send')">Gönder (SENT)</button>
+          {% endif %}
+          {% if o.status in ['DRAFT', 'SENT', 'PARTIAL'] %}
+            <button class="danger" onclick="transitionOrder({{ o.id }}, 'cancel')">İptal Et</button>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">Kayıtlı tedarikçi siparişi yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+const oForm = document.getElementById("orderForm");
+if (oForm) {
+  oForm.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiCall("/api/orders", "POST", {
+        supplier_id: Number(document.getElementById("supplierId").value),
+        notes: document.getElementById("notes").value,
+        items: [{
+          product_id: Number(document.getElementById("orderProduct").value),
+          ordered_qty: Number(document.getElementById("orderedQty").value)
+        }]
+      });
+      location.reload();
+    } catch (err) { showMsg(err.message, true); }
+  });
+}
+async function transitionOrder(id, action) {
+  try { await apiCall(`/api/orders/${id}/${action}`, "POST"); location.reload(); }
+  catch (err) { showMsg(err.message, true); }
+}
+async function receiveItem(orderId, productId) {
+  const qty = Number(document.getElementById(`rec_${orderId}_${productId}`).value);
+  try {
+    await apiCall(`/api/orders/${orderId}/receive`, "POST", {
+      deliveries: [{ product_id: productId, received_now: qty }]
+    });
+    location.reload();
+  } catch (err) { showMsg(err.message, true); }
+}
+</script>
+{% endblock %}

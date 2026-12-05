@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>STOKITO 2.0 - Akıllı Stok ve Tedarik Asistanı</title>
+  <style>
+    :root { --bg:#f4f6f9; --card:#ffffff; --primary:#1e3a5f; --accent:#2b7a78; --danger:#c0392b; --warn:#d68910; --text:#1f2933; --border:#d9e2ec; }
+    * { box-sizing:border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { margin:0; background:var(--bg); color:var(--text); }
+    nav { background:var(--primary); color:#fff; padding:14px 28px; display:flex; justify-content:space-between; align-items:center; }
+    nav a { color:#fff; text-decoration:none; margin-right:18px; font-weight:500; }
+    nav a:hover { text-decoration:underline; }
+    .container { max-width:1160px; margin:24px auto; padding:0 16px; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap:16px; margin-bottom:24px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:18px; box-shadow:0 1px 3px rgba(0,0,0,0.04); margin-bottom:18px; }
+    .kpi-title { font-size:12px; text-transform:uppercase; color:#616e7c; letter-spacing:.5px; }
+    .kpi-val { font-size:26px; font-weight:700; margin-top:6px; color:var(--primary); }
+    table { width:100%; border-collapse:collapse; margin-top:10px; }
+    th, td { padding:10px 12px; border-bottom:1px solid var(--border); text-align:left; font-size:14px; }
+    th { background:#f0f4f8; font-weight:600; }
+    .badge { padding:3px 9px; border-radius:999px; font-size:12px; font-weight:600; }
+    .badge-low { background:#fdecea; color:var(--danger); }
+    .badge-ok { background:#e6f4ea; color:#1e7e34; }
+    .badge-status { background:#e3eef8; color:var(--primary); }
+    input, select, button { padding:8px 11px; border:1px solid var(--border); border-radius:6px; font-size:14px; }
+    button { background:var(--accent); color:#fff; border:none; cursor:pointer; font-weight:600; }
+    button.secondary { background:#52606d; }
+    button.danger { background:var(--danger); }
+    .form-row { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+    .alert-msg { padding:10px 14px; border-radius:6px; margin-bottom:12px; display:none; }
+    .alert-err { background:#fdecea; color:var(--danger); border:1px solid #f5c6cb; }
+    .alert-ok { background:#e6f4ea; color:#1e7e34; border:1px solid #c3e6cb; }
+  </style>
+</head>
+<body>
+  {% if user %}
+  <nav>
+    <div>
+      <strong>STOKITO 2.0</strong> &nbsp;|&nbsp;
+      {% if user.role in ['OWNER', 'CASHIER'] %}
+        <a href="/dashboard">Dashboard</a>
+        <a href="/products">Ürünler</a>
+        <a href="/sales">Satış İşlemleri</a>
+      {% endif %}
+      {% if user.role in ['OWNER', 'SUPPLIER'] %}
+        <a href="/orders">Tedarikçi Siparişleri</a>
+      {% endif %}
+    </div>
+    <div>
+      <span>{{ user.full_name }} ({{ user.role }})</span> &nbsp;
+      <a href="/logout">Çıkış</a>
+    </div>
+  </nav>
+  {% endif %}
+  <div class="container">
+    <div id="globalMsg" class="alert-msg"></div>
+    {% block content %}{% endblock %}
+  </div>
+  <script>
+    function showMsg(text, isError=false) {
+      const box = document.getElementById("globalMsg");
+      box.textContent = text;
+      box.className = "alert-msg " + (isError ? "alert-err" : "alert-ok");
+      box.style.display = "block";
+    }
+    async function apiCall(url, method="GET", body=null) {
+      const opts = { method, headers: { "Content-Type": "application/json" } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "İşlem başarısız");
+      return data;
+    }
+  </script>
+</body>
+</html>

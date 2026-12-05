@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Satış Kaydı ve Satış Geçmişi</h2>
+<div class="card">
+  <h3>Yeni Satış İşlemi</h3>
+  <form id="saleForm" class="form-row">
+    <select id="saleProduct">
+      {% for p in products %}<option value="{{ p.id }}">{{ p.name }} (Stok: {{ p.stock }} | {{ "%.2f"|format(p.selling_price) }} TL)</option>{% endfor %}
+    </select>
+    <input id="saleQty" type="number" min="1" value="1" required>
+    <button type="submit">Satışı Tamamla</button>
+  </form>
+</div>
+
+<div class="card">
+  <h3>Satış Geçmişi</h3>
+  <table>
+    <thead><tr><th>Fiş #</th><th>Tarih</th><th>Kalemler</th><th>Toplam Tutar</th></tr></thead>
+    <tbody>
+      {% for s in sales %}
+      <tr>
+        <td>#{{ s.id }}</td>
+        <td>{{ s.created_at }}</td>
+        <td>{% for it in s.items %}{{ it.product_name }} x{{ it.quantity }} ({{ "%.2f"|format(it.line_total) }} TL){% if not loop.last %}, {% endif %}{% endfor %}</td>
+        <td><strong>{{ "%.2f"|format(s.total_amount) }} TL</strong></td>
+      </tr>
+      {% else %}
+      <tr><td colspan="4">Henüz satış kaydı yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<script>
+document.getElementById("saleForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await apiCall("/api/sales", "POST", {
+      items: [{
+        product_id: Number(document.getElementById("saleProduct").value),
+        quantity: Number(document.getElementById("saleQty").value)
+      }]
+    });
+    location.reload();
+  } catch (err) { showMsg(err.message, true); }
+});
+</script>
+{% endblock %}

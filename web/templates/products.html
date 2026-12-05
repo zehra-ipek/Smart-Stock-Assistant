@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Ürün ve Stok Yönetimi</h2>
+
+{% if user.role == 'OWNER' %}
+<div class="card">
+  <h3>Yeni Ürün Ekle</h3>
+  <form id="addProductForm" class="form-row">
+    <input id="sku" placeholder="SKU (ör: PRD-004)" required>
+    <input id="name" placeholder="Ürün Adı" required>
+    <input id="category" placeholder="Kategori" value="Genel">
+    <input id="stock" type="number" min="0" placeholder="Mevcut Stok" required>
+    <input id="selling_price" type="number" step="0.01" min="0" placeholder="Satış Fiyatı (TL)" required>
+    <input id="purchase_price" type="number" step="0.01" min="0" placeholder="Alış Maliyeti (TL)" required>
+    <input id="low_stock_limit" type="number" min="0" placeholder="Kritik Limit" required>
+    <input id="target_stock" type="number" min="1" placeholder="Hedef Stok" required>
+    <select id="reorder_policy">
+      <option value="TARGET_GAP">TARGET_GAP (Hedef Farkı)</option>
+      <option value="MOVING_AVG">MOVING_AVG (Hareketli Ort.)</option>
+    </select>
+    <select id="default_supplier_id">
+      <option value="">Tedarikçi Seçin</option>
+      {% for s in suppliers %}<option value="{{ s.id }}">{{ s.full_name }}</option>{% endfor %}
+    </select>
+    <button type="submit">Ürün Ekle</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="card">
+  <table>
+    <thead><tr><th>SKU</th><th>Ürün</th><th>Kategori</th><th>Stok</th><th>Limit / Hedef</th><th>Satış</th><th>Alış</th><th>Politika</th><th>Durum</th></tr></thead>
+    <tbody>
+      {% for p in products %}
+      <tr>
+        <td>{{ p.sku }}</td>
+        <td>{{ p.name }}</td>
+        <td>{{ p.category }}</td>
+        <td><strong>{{ p.stock }}</strong></td>
+        <td>{{ p.low_stock_limit }} / {{ p.target_stock }}</td>
+        <td>{{ "%.2f"|format(p.selling_price) }} TL</td>
+        <td>{{ "%.2f"|format(p.purchase_price) }} TL</td>
+        <td>{{ p.reorder_policy }}</td>
+        <td>
+          {% if p.is_low_stock %}<span class="badge badge-low">DÜŞÜK STOK</span>
+          {% else %}<span class="badge badge-ok">NORMAL</span>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<script>
+const form = document.getElementById("addProductForm");
+if (form) {
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    try {
+      await apiCall("/api/products", "POST", {
+        sku: document.getElementById("sku").value,
+        name: document.getElementById("name").value,
+        category: document.getElementById("category").value,
+        stock: Number(document.getElementById("stock").value),
+        selling_price: Number(document.getElementById("selling_price").value),
+        purchase_price: Number(document.getElementById("purchase_price").value),
+        low_stock_limit: Number(document.getElementById("low_stock_limit").value),
+        target_stock: Number(document.getElementById("target_stock").value),
+        reorder_policy: document.getElementById("reorder_policy").value,
+        default_supplier_id: document.getElementById("default_supplier_id").value || null
+      });
+      location.reload();
+    } catch (err) { showMsg(err.message, true); }
+  });
+}
+</script>
+{% endblock %}

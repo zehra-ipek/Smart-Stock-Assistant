@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Yönetim ve Talep Tahmini Özeti</h2>
+<div class="grid">
+  <div class="card"><div class="kpi-title">Toplam Ürün</div><div class="kpi-val">{{ summary.total_products }}</div></div>
+  <div class="card"><div class="kpi-title">Düşük Stok Uyarısı</div><div class="kpi-val" style="color:#c0392b">{{ summary.open_alerts_count }}</div></div>
+  <div class="card"><div class="kpi-title">Aktif Tedarik Siparişi</div><div class="kpi-val">{{ summary.active_orders_count }}</div></div>
+  <div class="card"><div class="kpi-title">Toplam Satış Cirosu</div><div class="kpi-val">{{ "%.2f"|format(summary.total_revenue) }} TL</div></div>
+</div>
+
+<div class="card">
+  <h3>Aktif Düşük Stok Uyarıları (Observer)</h3>
+  <table>
+    <thead><tr><th>Ürün</th><th>Mevcut Stok</th><th>Kritik Limit</th><th>Önerilen Sipariş</th><th>Zaman</th></tr></thead>
+    <tbody>
+      {% for a in summary.alerts %}
+      <tr>
+        <td>{{ a.product_name }}</td>
+        <td><span class="badge badge-low">{{ a.current_stock }}</span></td>
+        <td>{{ a.low_stock_limit }}</td>
+        <td><strong>{{ a.suggested_reorder_qty }} adet</strong></td>
+        <td>{{ a.created_at }}</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="5">Aktif düşük stok uyarısı bulunmuyor.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="card">
+  <h3>Yeniden Sipariş Önerileri & Hareketli Ortalama Talep Tahmini (Strategy)</h3>
+  <table>
+    <thead><tr><th>SKU</th><th>Ürün</th><th>Stok / Hedef</th><th>Politika</th><th>7-Gün Hareketli Ort.</th><th>Önerilen Sipariş</th><th>Tahmini Maliyet</th></tr></thead>
+    <tbody>
+      {% for r in summary.reorder_recommendations %}
+      <tr>
+        <td>{{ r.sku }}</td>
+        <td>{{ r.product_name }}</td>
+        <td>{{ r.current_stock }} / {{ r.target_stock }}</td>
+        <td><span class="badge badge-status">{{ r.policy }}</span></td>
+        <td>{{ r.moving_avg_demand }} adet/işlem</td>
+        <td><strong>{{ r.suggested_qty }} adet</strong></td>
+        <td>{{ "%.2f"|format(r.estimated_cost) }} TL</td>
+      </tr>
+      {% else %}
+      <tr><td colspan="7">Şu an yeniden sipariş önerisi gereken ürün yok.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

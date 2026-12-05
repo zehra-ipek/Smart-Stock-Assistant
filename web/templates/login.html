@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:420px; margin:60px auto;">
+  <h2>STOKITO 2.0 Giriş</h2>
+  <p style="font-size:13px; color:#52606d;">Demo hesaplar (şifre: <code>1234</code>):<br>
+  • Sahip: <code>owner@stokito.local</code><br>
+  • Kasiyer: <code>cashier@stokito.local</code><br>
+  • Tedarikçi: <code>supplier@stokito.local</code></p>
+  <form id="loginForm">
+    <div style="margin-bottom:12px;">
+      <label>E-posta</label><br>
+      <input type="email" id="email" style="width:100%" value="owner@stokito.local" required>
+    </div>
+    <div style="margin-bottom:16px;">
+      <label>Şifre</label><br>
+      <input type="password" id="password" style="width:100%" value="1234" required>
+    </div>
+    <button type="submit" style="width:100%">Giriş Yap</button>
+  </form>
+</div>
+<script>
+document.getElementById("loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  try {
+    await apiCall("/api/auth/login", "POST", {
+      email: document.getElementById("email").value,
+      password: document.getElementById("password").value
+    });
+    window.location.href = "/";
+  } catch (err) { showMsg(err.message, true); }
+});
+</script>
+{% endblock %}
