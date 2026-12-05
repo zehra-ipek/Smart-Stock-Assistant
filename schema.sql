@@ -44,12 +44,13 @@ CREATE TABLE IF NOT EXISTS sale_items (
     product_id INT NOT NULL,
     quantity INT NOT NULL,
     unit_price DECIMAL(10, 2) NOT NULL,
+    unit_cost DECIMAL(10, 2) NULL,
     line_total DECIMAL(12, 2) NOT NULL,
     CONSTRAINT fk_saleitem_sale FOREIGN KEY (sale_id) REFERENCES sales(id) ON DELETE CASCADE,
     CONSTRAINT fk_saleitem_product FOREIGN KEY (product_id) REFERENCES products(id),
-    CONSTRAINT chk_sale_qty CHECK (quantity > 0)
+    CONSTRAINT chk_sale_qty CHECK (quantity > 0),
+    CONSTRAINT chk_sale_cost_nonneg CHECK (unit_cost >= 0)
 );
-
 CREATE TABLE IF NOT EXISTS supplier_orders (
     id INT AUTO_INCREMENT PRIMARY KEY,
     supplier_id INT NOT NULL,
