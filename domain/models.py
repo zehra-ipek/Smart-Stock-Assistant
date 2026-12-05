@@ -52,9 +52,19 @@ class SaleItem:
     quantity: int
     unit_price: float
     line_total: float
+    unit_cost: float | None = None
 
+    @property
+    def line_cost(self) -> float | None:
+        if self.unit_cost is None:
+            return None
+        return round(self.quantity * self.unit_cost, 2)
 
-@dataclass
+    @property
+    def gross_profit(self) -> float | None:
+        if self.line_cost is None:
+            return None
+        return round(self.line_total - self.line_cost, 2)@dataclass
 class Sale:
     id: int | None
     cashier_id: int
