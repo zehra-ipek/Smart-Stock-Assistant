@@ -194,34 +194,34 @@ class MySQLSaleRepository:
             return result
 
 
-def get_product_daily_quantities(self, product_id: int, days: int = 7) -> list[int]:
-    from datetime import date, timedelta
-
-    today = date.today()
-    start_date = today - timedelta(days=days - 1)
-
-    with self.db.connect() as conn, conn.cursor() as cur:
-        cur.execute(
-            """SELECT DATE(s.created_at) AS sale_date,
-                      SUM(si.quantity) AS qty
-               FROM sales s
-               JOIN sale_items si ON si.sale_id = s.id
-               WHERE si.product_id = %s
-                 AND DATE(s.created_at) BETWEEN %s AND %s
-               GROUP BY DATE(s.created_at)
-               ORDER BY sale_date ASC""",
-            (product_id, start_date, today),
-        )
-
-        daily_sales = {
-            row["sale_date"]: int(row["qty"])
-            for row in cur.fetchall()
-        }
-
-        return [
-            daily_sales.get(start_date + timedelta(days=i), 0)
-            for i in range(days)
-        ]
+    def get_product_daily_quantities(self, product_id: int, days: int = 7) -> list[int]:
+        from datetime import date, timedelta
+    
+        today = date.today()
+        start_date = today - timedelta(days=days - 1)
+    
+        with self.db.connect() as conn, conn.cursor() as cur:
+            cur.execute(
+                """SELECT DATE(s.created_at) AS sale_date,
+                          SUM(si.quantity) AS qty
+                   FROM sales s
+                   JOIN sale_items si ON si.sale_id = s.id
+                   WHERE si.product_id = %s
+                     AND DATE(s.created_at) BETWEEN %s AND %s
+                   GROUP BY DATE(s.created_at)
+                   ORDER BY sale_date ASC""",
+                (product_id, start_date, today),
+            )
+    
+            daily_sales = {
+                row["sale_date"]: int(row["qty"])
+                for row in cur.fetchall()
+            }
+    
+            return [
+                daily_sales.get(start_date + timedelta(days=i), 0)
+                for i in range(days)
+            ]
 class MySQLOrderRepository:
     def __init__(self, db: MySQLConnectionFactory):
         self.db = db
