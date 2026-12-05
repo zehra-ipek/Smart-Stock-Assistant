@@ -83,17 +83,29 @@ class MemorySaleRepository:
         return [deepcopy(s) for s in sorted(self.store.sales.values(), key=lambda x: x.id or 0, reverse=True)]
 
     def get_product_daily_quantities(self, product_id: int, days: int = 7) -> list[int]:
-        # Son N satış kaydındaki ürün adetlerini döner (hareketli ortalama penceresi)
-        ordered_sales = sorted(self.store.sales.values(), key=lambda s: s.id or 0, reverse=True)
-        quantities: list[int] = []
-        for s in ordered_sales:
-            qty = sum(item.quantity for item in s.items if item.product_id == product_id)
-            quantities.append(qty)
-            if len(quantities) >= days:
-                break
-        return quantities
+        from datetime import date, timedelta
 
+        today = date.today()
+        start_date = today - timedelta(days=days - 1)
 
+        daily_sales = {}
+
+        for sale in self.store.sales.values():
+            sale_date = date.fromisoformat(str(sale.created_at)[:10])
+
+            if start_date <= sale_date <= today:
+                qty = sum(
+                    item.quantity
+                    for item in sale.items
+                    if item.product_id == product_id
+                )
+
+                daily_sales[sale_date] = daily_sales.get(sale_date, 0) + qty
+
+        return [
+            daily_sales.get(start_date + timedelta(days=i), 0)
+            for i in range(days)
+        ]
 class MemoryOrderRepository:
     def __init__(self, store: InMemoryStorage):
         self.store = store
