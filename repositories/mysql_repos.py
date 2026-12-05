@@ -151,18 +151,26 @@ class MySQLSaleRepository:
                 (sale.cashier_id, sale.total_amount),
             )
             sale.id = cur.lastrowid
+
             for item in sale.items:
                 cur.execute(
-                    """INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, line_total)
-                    VALUES (%s,%s,%s,%s,%s)""",
-                    (sale.id, item.product_id, item.quantity, item.unit_price, item.line_total),
+                    """INSERT INTO sale_items
+                    (sale_id, product_id, quantity, unit_price, unit_cost, line_total)
+                    VALUES (%s,%s,%s,%s,%s,%s)""",
+                    (
+                        sale.id,
+                        item.product_id,
+                        item.quantity,
+                        item.unit_price,
+                        item.unit_cost,
+                        item.line_total,
+                    ),
                 )
-            conn.commit()
-            return sale
 
-    def list_all(self) -> list[Sale]:
+            conn.commit()
+            return sale    def list_all(self) -> list[Sale]:
         with self.db.connect() as conn, conn.cursor() as cur:
-            cur.execute("SELECT * FROM sales ORDER BY id DESC LIMIT 100")
+            cur.execute("SELECT * FROM sales ORDER BY id DESC")
             sales_rows = cur.fetchall()
             result: list[Sale] = []
             for sr in sales_rows:
@@ -179,6 +187,11 @@ class MySQLSaleRepository:
                         quantity=int(ir["quantity"]),
                         unit_price=float(ir["unit_price"]),
                         line_total=float(ir["line_total"]),
+                        unit_cost=(
+                            float(ir["unit_cost"])
+                            if ir["unit_cost"] is not None
+                            else None
+                        ),
                     )
                     for ir in cur.fetchall()
                 ]
