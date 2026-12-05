@@ -1,3 +1,4 @@
+from services.demand_forecasting import moving_average
 from repositories.interfaces import ProductRepository, SaleRepository, AlertRepository, OrderRepository
 from domain.patterns import get_reorder_strategy
 
@@ -16,11 +17,16 @@ class AnalyticsService:
         self.order_repo = order_repo
 
     def moving_average_demand(self, product_id: int, window: int = 7) -> float:
-        quantities = self.sale_repo.get_product_daily_quantities(product_id, days=window)
-        if not quantities:
-            return 0.0
-        return round(sum(quantities) / len(quantities), 2)
+        if type(window) is not int or window <= 0:
+            raise ValueError("Window must be a positive integer.")
 
+        quantities = self.sale_repo.get_product_daily_quantities(
+            product_id, days=window
+        )
+
+        forecast = moving_average(quantities, window)
+
+        return forecast if forecast is not None else 0.0
     def get_reorder_recommendation(self, product_id: int) -> dict:
         product = self.product_repo.get_by_id(product_id)
         if not product:
