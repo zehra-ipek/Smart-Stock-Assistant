@@ -70,3 +70,25 @@ def orders_page():
     products = current_app.extensions["repos"]["products"].list_all()
     suppliers = current_app.extensions["repos"]["users"].list_by_role("SUPPLIER")
     return render_template("orders.html", user=user, orders=orders, products=products, suppliers=suppliers)
+@ui_bp.get("/suppliers")
+def suppliers_page():
+    user = get_current_user()
+
+    if not user:
+        return redirect(url_for("ui.login_page"))
+
+    if user.role != "OWNER":
+        return redirect(url_for("ui.index"))
+
+    suppliers = current_app.extensions["repos"]["users"].list_by_role("SUPPLIER")
+
+    active_suppliers = [
+        supplier for supplier in suppliers
+        if supplier.is_active
+    ]
+
+    return render_template(
+        "suppliers.html",
+        user=user,
+        suppliers=active_suppliers
+    )
