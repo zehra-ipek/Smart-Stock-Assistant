@@ -1,0 +1,3 @@
+﻿SKU;Product;Category;Stock;Low Stock Limit;Target Stock;Selling Price (TL);Purchase Price (TL);Stock Status;Inventory Cost (TL)
+PRD-001;Filtre Kahve 250G;İçecek;11;5;25;180.00;110.00;NORMAL;1210.00
+PRD-002;Yulaf Sütü 1L;Süt Ürünleri;4;6;30;75.00;45.00;LOW STOCK;180.00

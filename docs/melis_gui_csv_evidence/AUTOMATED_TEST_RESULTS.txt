@@ -1,0 +1,15 @@
+STOKITO — Melis CSV exporter tests
+
+Command:
+python -m pytest -q tests/test_csv_exporter.py
+
+Result:
+3 passed
+
+Coverage:
+1. Inventory export headers, inventory values, status, inventory cost, UTF-8 BOM.
+2. Sales export receipt/date/cashier/product/quantity/unit price/line total/sale total.
+3. Empty inventory and sales exports preserve their header rows.
+
+Scope note:
+These are automated unit tests using controlled fixture objects. The CSV sample files are test artifacts, not raw database exports. The live Tkinter screen for CSV Reports is documented separately in the screenshots folder.
