@@ -1,0 +1,218 @@
+
+{% extends "base.html" %}
+{% block content %}
+
+<h2>Tedarikçi Yönetimi</h2>
+
+<div class="card">
+  <h3 id="form-title">Yeni Tedarikçi Ekle</h3>
+
+  <form id="supplier-form">
+
+    <input type="hidden" id="supplier-id">
+
+    <label>Ad Soyad / Firma Adı</label>
+    <input type="text" id="full-name" required>
+
+    <label>E-posta</label>
+    <input type="email" id="email" required>
+
+    <label>Şifre</label>
+    <input type="password" id="password" minlength="4" required>
+
+    <button type="submit">Kaydet</button>
+
+    <button type="button" onclick="resetForm()">
+      Temizle
+    </button>
+
+  </form>
+
+  <p id="message"></p>
+</div>
+
+<div class="card">
+
+  <h3>Aktif Tedarikçiler</h3>
+
+  <table>
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Tedarikçi Adı</th>
+        <th>E-posta</th>
+        <th>Durum</th>
+        <th>İşlemler</th>
+      </tr>
+    </thead>
+
+    <tbody>
+
+      {% for supplier in suppliers %}
+
+      <tr>
+        <td>{{ supplier.id }}</td>
+        <td>{{ supplier.full_name }}</td>
+        <td>{{ supplier.email }}</td>
+
+        <td>
+          <span class="badge badge-status">Aktif</span>
+        </td>
+
+        <td>
+          <button
+            type="button"
+            data-id="{{ supplier.id }}"
+            data-name="{{ supplier.full_name }}"
+            data-email="{{ supplier.email }}"
+            onclick="editSupplier(this)">
+            Düzenle
+          </button>
+
+          <button
+            type="button"
+            onclick="deactivateSupplier({{ supplier.id }})">
+            Pasifleştir
+          </button>
+        </td>
+      </tr>
+
+      {% else %}
+
+      <tr>
+        <td colspan="5">
+          Aktif tedarikçi bulunmuyor.
+        </td>
+      </tr>
+
+      {% endfor %}
+
+    </tbody>
+  </table>
+
+</div>
+
+<script>
+
+const form = document.getElementById("supplier-form");
+const message = document.getElementById("message");
+
+// Display operation feedback
+function showMessage(text, success) {
+    message.textContent = text;
+    message.style.color = success ? "green" : "red";
+}
+
+// Reset the supplier form
+function resetForm() {
+    form.reset();
+    document.getElementById("supplier-id").value = "";
+    document.getElementById("password").required = true;
+    document.getElementById("form-title").textContent =
+        "Yeni Tedarikçi Ekle";
+    message.textContent = "";
+}
+
+// Load supplier information into the form
+function editSupplier(button) {
+    document.getElementById("supplier-id").value =
+        button.dataset.id;
+
+    document.getElementById("full-name").value =
+        button.dataset.name;
+
+    document.getElementById("email").value =
+        button.dataset.email;
+
+    document.getElementById("password").value = "";
+    document.getElementById("password").required = false;
+
+    document.getElementById("form-title").textContent =
+        "Tedarikçi Güncelle";
+
+    message.textContent = "";
+
+    form.scrollIntoView({ behavior: "smooth" });
+}
+
+// Create or update a supplier
+form.addEventListener("submit", async function(event) {
+    event.preventDefault();
+
+    const id = document.getElementById("supplier-id").value;
+
+    const data = {
+        full_name: document.getElementById("full-name").value.trim(),
+        email: document.getElementById("email").value.trim()
+    };
+
+    const password = document.getElementById("password").value;
+
+    if (password) {
+        data.password = password;
+    }
+
+    const url = id
+        ? `/api/suppliers/${id}`
+        : "/api/suppliers";
+
+    const method = id ? "PATCH" : "POST";
+
+    try {
+        const response = await fetch(url, {
+            method: method,
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify(data)
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            showMessage(
+                result.error || "İşlem başarısız.",
+                false
+            );
+            return;
+        }
+
+        window.location.reload();
+
+    } catch (error) {
+        showMessage("Sunucu bağlantı hatası.", false);
+    }
+});
+
+// Deactivate a supplier
+async function deactivateSupplier(id) {
+
+    if (!confirm("Tedarikçiyi pasifleştirmek istiyor musunuz?")) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/api/suppliers/${id}`, {
+            method: "DELETE"
+        });
+
+        if (!response.ok) {
+            const result = await response.json();
+
+            showMessage(
+                result.error || "İşlem başarısız.",
+                false
+            );
+            return;
+        }
+
+        window.location.reload();
+
+    } catch (error) {
+        showMessage("Sunucu bağlantı hatası.", false);
+    }
+}
+
+</script>
+
+{% endblock %}
