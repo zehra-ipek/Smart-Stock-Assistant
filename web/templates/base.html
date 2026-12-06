@@ -43,6 +43,10 @@
         <a href="/products">Ürünler</a>
         <a href="/sales">Satış İşlemleri</a>
       {% endif %}
+      {% if user.role == 'OWNER' %}
+        <a href="{{ url_for('ui.suppliers_page') }}">Tedarikçi Yönetimi</a>
+      {% endif %}
+      
       {% if user.role in ['OWNER', 'SUPPLIER'] %}
         <a href="/orders">Tedarikçi Siparişleri</a>
       {% endif %}
