@@ -145,7 +145,13 @@
             {{ r.policy }}
           </span>
         </td>
-        <td>{{ r.moving_avg_demand }} adet/gün</td>
+        <td>
+          {% if r.forecast_available %}
+            {{ r.moving_avg_demand }} adet/gün
+          {% else %}
+            Insufficient data
+          {% endif %}
+        </td>
         <td>
           <strong>{{ r.suggested_qty }} adet</strong>
         </td>
