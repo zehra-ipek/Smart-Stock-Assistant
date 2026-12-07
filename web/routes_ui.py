@@ -41,6 +41,8 @@ def products_page():
     user = get_current_user()
     if not user:
         return redirect(url_for("ui.login_page"))
+    if user.role not in {"OWNER", "CASHIER"}:
+        return redirect(url_for("ui.orders_page"))
     products = current_app.extensions["repos"]["products"].list_all()
     suppliers = current_app.extensions["repos"]["users"].list_by_role("SUPPLIER")
     return render_template("products.html", user=user, products=products, suppliers=suppliers)
