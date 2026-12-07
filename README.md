@@ -1,93 +1,140 @@
 
-# STOKITO 2.0 – Smart Stock Assistant
+# STOKITO 2.0 — Smart Stock Assistant
 
-## Project Overview
+**SWE307 Software Systems Analysis and Design — Term Project**
 
-STOKITO is an inventory and sales management system designed
-for small and medium-sized businesses. It helps businesses
-monitor inventory, manage suppliers, record sales, calculate
-financial results, and generate demand-based reorder recommendations.
+Istinye University | Computer Engineering | Fall 2026
 
-Developed for the SWE307 Software Systems Analysis and Design
-course at Istinye University.
+## 1. Project Overview
 
-## Main Features
+STOKITO is an inventory and sales management system designed to support small retail businesses.
 
-- Product Management
-- Inventory Management
-- Sales Management
-- Restock Management
-- Low Stock Alerts
-- Revenue Calculation
-- Cost Calculation
-- Profit Calculation
-- Report Generation and CSV Export
-- Database Management
-- Graphical User Interface
-- Supplier Management
-- User Authentication
-- Demand Forecasting
+The system integrates inventory monitoring, sales operations, supplier management, financial analysis, reporting and demand forecasting into a centralized application.
 
-## Technologies
+Its primary objectives are to improve inventory accuracy, reduce manual operations, prevent stock shortages and support data-driven purchasing decisions.
 
-- Python
+## 2. Functional Modules
+
+The project consists of 14 functional modules:
+
+| No. | Module |
+|---|---|
+| 1 | Product Management |
+| 2 | Inventory Management |
+| 3 | Sales Management |
+| 4 | Restock Management |
+| 5 | Low Stock Alerts |
+| 6 | Revenue Calculation |
+| 7 | Cost Calculation |
+| 8 | Profit Calculation |
+| 9 | Report Generation and CSV Export |
+| 10 | Database Management |
+| 11 | Graphical User Interface |
+| 12 | Supplier Management |
+| 13 | User Authentication |
+| 14 | Demand Forecasting |
+
+## 3. Technologies
+
+- Python 3.10+
 - Flask
 - Tkinter
 - MySQL
 - PyMySQL
 - HTML, CSS and JavaScript
 - Pytest
+- Git and GitHub
 
-## Installation
+## 4. Software Architecture
 
-### 1. Clone the Repository
+STOKITO follows a layered software architecture that separates user interfaces, business logic and data access.
+
+```text
+Presentation Layer (Flask / Tkinter)
+              |
+Application and API Layer
+              |
+Service Layer
+              |
+Repository Layer
+              |
+In-Memory Storage / MySQL
+```
+
+Domain models represent the main business entities and support the service and repository layers.
+
+### Design Patterns
+
+- **Repository Pattern:** Separates data access from business logic.
+- **Observer Pattern:** Supports automatic low-stock notifications.
+- **Strategy Pattern:** Supports alternative reorder calculation policies.
+
+## 5. Installation
+
+### 5.1 Clone the Repository
 
 ```bash
 git clone https://github.com/zehra-ipek/Smart-Stock-Assistant.git
 cd Smart-Stock-Assistant
 ```
 
-Alternatively, download the repository as a ZIP file
-and extract it.
+Alternatively, download the repository as a ZIP file and extract it.
 
-### 2. Create a Virtual Environment
-
-```bash
-python3 -m venv .venv
-```
+### 5.2 Create a Virtual Environment
 
 macOS / Linux:
 
 ```bash
+python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-Windows:
+Windows PowerShell:
 
-```bash
-.venv\Scripts\activate
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install Dependencies
+### 5.3 Install Dependencies
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
-## Running the Web Application
+## 6. Running the Web Application
 
 ```bash
 python app.py
 ```
 
-Open the following address in your browser:
+Open the following address:
 
 http://127.0.0.1:5000
 
-## MySQL Database Setup
+The default web application runs in In-Memory mode and automatically initializes demonstration users and products.
 
-MySQL Server must be installed and running before
-using the MySQL-backed desktop application.
+Data stored in memory is not preserved after the application restarts.
+
+## 7. Demo Accounts and User Roles
+
+| Role | Email | Demo Password |
+|---|---|---|
+| OWNER | owner@stokito.local | 1234 |
+| CASHIER | cashier@stokito.local | 1234 |
+| SUPPLIER | supplier@stokito.local | 1234 |
+
+### Role Responsibilities
+
+- **OWNER:** Product, inventory, sales, supplier, order and financial management.
+- **CASHIER:** Sales and authorized inventory operations.
+- **SUPPLIER:** Assigned supplier order operations.
+
+These accounts are provided for local demonstration and testing only.
+
+## 8. MySQL Database Setup
+
+Install and start MySQL Server before using persistent database storage.
 
 Connect to MySQL:
 
@@ -99,121 +146,150 @@ Create the database:
 
 ```sql
 CREATE DATABASE IF NOT EXISTS stokito_v2;
-EXIT;
 ```
 
-Import the database schema from the project directory:
+Exit the MySQL client and import the schema from the project directory:
 
 ```bash
 mysql -h 127.0.0.1 -P 3306 -u root -p stokito_v2 < schema.sql
 ```
 
-On macOS, if the mysql command is not recognized,
-use /usr/local/mysql/bin/mysql instead.
+If shell input redirection is unavailable, open the MySQL client from the project directory and execute:
 
-Database connection settings can be configured
-through config.py and the supported environment variables.
+```sql
+USE stokito_v2;
+SOURCE schema.sql;
+```
 
-## Running the Desktop Application
+### Database Configuration
 
-After completing the MySQL database setup:
+Database connection settings are managed through `config.py` and environment variables.
+
+| Variable | Default Value |
+|---|---|
+| DB_HOST | 127.0.0.1 |
+| DB_PORT | 3306 |
+| DB_USER | root |
+| DB_PASSWORD | Empty |
+| DB_NAME | stokito_v2 |
+
+Set the database password according to your local MySQL configuration.
+
+Do not commit real database passwords or production secrets to GitHub.
+
+### Running Flask with MySQL
+
+After configuring the database, change the application initialization in `app.py` to:
+
+```python
+application = create_app(use_memory=False)
+```
+
+Then run:
+
+```bash
+python app.py
+```
+
+MySQL mode requires valid database records and user accounts. Automatic demo account initialization is provided by the In-Memory mode.
+
+## 9. Running the Desktop Application
+
+Complete the MySQL database setup before launching the desktop application.
 
 ```bash
 python desktop_app.py
 ```
 
-Enter your MySQL password when requested.
+Enter the MySQL password when requested.
 
-The desktop application provides:
+The desktop interface supports:
 
-- Management Dashboard
-- Products and Stock
-- Sales Management
-- Financial Results
-- Demand Forecasting
-- CSV Reports
+- Management dashboard
+- Product and inventory operations
+- Sales management
+- Financial results
+- Demand forecasting
+- CSV report export
 
-## Demo Login
+The web and desktop interfaces provide different workflows and may not expose identical functionality.
 
-Owner account:
+## 10. Financial Calculations
 
-- Email: owner@stokito.local
-- Password: 1234
+### Revenue
 
-These credentials are intended for local demonstration
-and testing purposes only.
+Revenue represents the total income generated by recorded sales.
 
-## User Roles
+```text
+Revenue = Sum of Sales Amounts
+```
 
-| Role | Responsibilities |
-|---|---|
-| OWNER | Inventory, products, sales, suppliers, orders and reports |
-| CASHIER | Sales and permitted inventory operations |
-| SUPPLIER | Assigned supplier order operations |
+### Cost of Goods Sold (COGS)
 
-## How to Use the System
+```text
+COGS = Sum of (Quantity Sold × Unit Cost at Sale Time)
+```
 
-1. Log in using the demo owner account.
-2. Review inventory and low-stock alerts on the dashboard.
-3. Add or update products through the Products page.
-4. Record sales through the Sales page.
-5. Review revenue, cost and gross profit.
-6. Manage suppliers through the Supplier Management page.
-7. Create and manage supplier orders.
-8. Review demand forecasts and reorder recommendations.
-9. Export inventory and sales reports using the desktop application.
+Historical unit costs are used when available.
 
-## Financial Calculations
+### Gross Profit
 
-Revenue = Total sales income
+```text
+Gross Profit = Revenue - COGS
+```
 
-Cost of Goods Sold = Quantity sold × Unit cost at sale time
+### Gross Profit Margin
 
-Gross Profit = Revenue − Cost of Goods Sold
+```text
+Gross Profit Margin (%) = (Gross Profit / Revenue) × 100
+```
 
-Gross Profit Margin = (Gross Profit / Revenue) × 100
+Gross profit does not include operating expenses, taxes or other indirect business costs.
 
-Gross profit does not include operating expenses or taxes.
+Financial results that cannot be calculated reliably because of missing cost information are treated as unavailable.
 
-## Demand Forecasting
+## 11. Demand Forecasting
 
-STOKITO uses a seven-day moving average of daily sales
-quantities to estimate product demand.
+STOKITO uses a seven-day moving average of historical daily sales quantities to estimate product demand.
 
 The system supports two reorder strategies:
 
-- TARGET_GAP
-- MOVING_AVG
+- `TARGET_GAP`: Stock replenishment based on the target stock level.
+- `MOVING_AVG`: Demand-based replenishment using historical sales quantities.
 
-## Software Architecture
+Forecasting results are intended to support purchasing decisions rather than guarantee future demand.
 
-The application uses a layered architecture:
+Forecast accuracy depends on the availability and quality of historical sales data.
 
-- Presentation Layer
-- API Layer
-- Service Layer
-- Repository Layer
-- Domain Layer
-- Database Layer
+Insufficient sales history and zero-demand periods require careful interpretation.
 
-Design patterns include:
+## 12. Testing and Validation
 
-- Observer Pattern
-- Strategy Pattern
-- Repository Pattern
+Automated testing is performed using Pytest.
 
-## Running Automated Tests
+Run the test suite from the project root:
 
 ```bash
 python -m pytest -v
 ```
 
-The previously executed integrated test suite reported
-14 passing tests, covering CSV export, demand forecasting,
-role-based access control, low-stock alerts and supplier
-order lifecycle operations.
+The previously documented integrated test run reported 14 passing automated tests.
 
-## Project Structure
+Reported test coverage includes:
+
+- Demand forecasting
+- Low-stock alerts
+- Role-based access control
+- Supplier order lifecycle
+- CSV export
+
+Manual integration testing and MySQL persistence checks are documented in the project report.
+
+Previously reported results should not be interpreted as verification of every subsequent code revision.
+
+The test suite should be executed again after integration changes.
+
+## 13. Project Structure
 
 ```text
 Smart-Stock-Assistant/
@@ -222,6 +298,7 @@ Smart-Stock-Assistant/
 ├── repositories/
 ├── services/
 ├── web/
+│   └── templates/
 ├── tests/
 ├── docs/
 ├── app.py
@@ -233,22 +310,55 @@ Smart-Stock-Assistant/
 └── README.md
 ```
 
-## Project Team
+## 14. Project Documentation
+
+The academic project documentation covers:
+
+- Executive Summary
+- Problem Definition and Project Scope
+- Academic Literature Review
+- Requirements Analysis
+- Software Process Model and Project Management
+- Analysis Models
+- Software Design
+- Technical Architecture
+- Alternative Approaches
+- Feasibility Analysis
+- Value and Benefit Analysis
+- Implementation and Testing
+- Team Roles and Contributions
+- AI Usage Statement
+- References
+
+Repository documentation directory: [docs/](docs/)
+
+## 15. Known Limitations
+
+- In-Memory mode does not provide persistent storage.
+- Forecasting accuracy depends on historical sales data.
+- Insufficient sales history may limit meaningful demand estimation.
+- Web and desktop interfaces may expose different operations.
+- Financial calculations represent gross profit rather than net profit.
+- Demo credentials and development settings are not suitable for production deployment.
+- Additional testing is required before production use.
+
+## 16. Project Team
 
 | Member | Role |
 |---|---|
 | Zehra | Project Manager |
 | Ece | Business Analyst |
 | Sude | Software Architect |
-| Irem | Lead Software Developer |
-| Ipek | Financial Analyst |
+| İrem | Lead Software Developer |
+| İpek | Financial Analyst |
 | Melis | Research and Frontend Developer |
 | Nisa | Analysis and Test Engineer |
 
-## Academic Purpose
+## 17. Academic Purpose
 
-This project was developed for educational purposes
-as part of the SWE307 course.
+STOKITO was developed as an academic software engineering project for the SWE307 Software Systems Analysis and Design course at Istinye University.
+
+The project demonstrates requirements analysis, software architecture, design patterns, database integration, implementation, testing and team-based project management.
 
 ## Repository
 
