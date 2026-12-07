@@ -17,7 +17,7 @@ class AnalyticsService:
         self.alert_repo = alert_repo
         self.order_repo = order_repo
 
-    def moving_average_demand(self, product_id: int, window: int = 7) -> float:
+    def _available_forecast(self, product_id: int, window: int = 7) -> float | None:
         if type(window) is not int or window <= 0:
             raise ValueError("Window must be a positive integer.")
 
@@ -25,8 +25,13 @@ class AnalyticsService:
             product_id, days=window
         )
 
-        forecast = moving_average(quantities, window)
+        if not any(quantities):
+            return None
 
+        return moving_average(quantities, window)
+
+    def moving_average_demand(self, product_id: int, window: int = 7) -> float:
+        forecast = self._available_forecast(product_id, window)
         return forecast if forecast is not None else 0.0
 
     def get_reorder_recommendation(self, product_id: int) -> dict:
@@ -35,7 +40,8 @@ class AnalyticsService:
         if not product:
             raise KeyError("Ürün bulunamadı.")
 
-        avg_demand = self.moving_average_demand(product_id)
+        forecast = self._available_forecast(product_id)
+        avg_demand = forecast if forecast is not None else 0.0
         strategy = get_reorder_strategy(product.reorder_policy)
         suggested_qty = strategy.calculate_order_quantity(
             product, avg_demand
@@ -43,6 +49,7 @@ class AnalyticsService:
 
         return {
             "product_id": product.id,
+            "forecast_available": forecast is not None,
             "sku": product.sku,
             "product_name": product.name,
             "current_stock": product.stock,
