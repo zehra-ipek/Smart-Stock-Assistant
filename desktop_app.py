@@ -358,7 +358,7 @@ class StokitoDesktop:
         self.forecast_tree.delete(*self.forecast_tree.get_children())
         for p in self.repos['products'].list_all():
             rec=self.services['analytics'].get_reorder_recommendation(p.id)
-            self.forecast_tree.insert('','end',values=(rec['sku'],rec['product_name'],rec['current_stock'],rec['policy'],rec['moving_avg_demand'],rec['suggested_qty'],f"{rec['estimated_cost']:.2f} TL"))
+            self.forecast_tree.insert('','end',values=(rec['sku'],rec['product_name'],rec['current_stock'],rec['policy'],(rec['moving_avg_demand'] if rec['forecast_available'] else 'Insufficient data'),rec['suggested_qty'],f"{rec['estimated_cost']:.2f} TL"))
 
     def build_reports(self):
         ttk.Label(self.reports_tab,text='Export business data for analysis',font=('Arial',15,'bold')).pack(anchor='w',pady=(0,15))
