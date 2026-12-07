@@ -29,7 +29,7 @@
 
 <div class="card">
   <table>
-    <thead><tr><th>SKU</th><th>Ürün</th><th>Kategori</th><th>Stok</th><th>Limit / Hedef</th><th>Satış</th><th>Alış</th><th>Politika</th><th>Durum</th></tr></thead>
+    <thead><tr><th>SKU</th><th>Ürün</th><th>Kategori</th><th>Stok</th><th>Limit / Hedef</th><th>Satış</th><th>Alış</th><th>Politika</th><th>Durum</th>{% if user.role == "OWNER" %}<th>İşlem</th>{% endif %}</tr></thead>
     <tbody>
       {% for p in products %}
       <tr>
@@ -45,6 +45,26 @@
           {% if p.is_low_stock %}<span class="badge badge-low">DÜŞÜK STOK</span>
           {% else %}<span class="badge badge-ok">NORMAL</span>{% endif %}
         </td>
+        {% if user.role == 'OWNER' %}
+        <td><details><summary>Düzenle</summary>
+          <form class="editProductForm" data-id="{{ p.id }}">
+            <label>Ürün adı <input name="name" value="{{ p.name }}" required></label>
+            <label>Kategori <input name="category" value="{{ p.category }}" required></label>
+            <label>Satış fiyatı <input name="selling_price" type="number" min="0" step="0.01" value="{{ p.selling_price }}" required></label>
+            <label>Alış maliyeti <input name="purchase_price" type="number" min="0" step="0.01" value="{{ p.purchase_price }}" required></label>
+            <label>Kritik limit <input name="low_stock_limit" type="number" min="0" value="{{ p.low_stock_limit }}" required></label>
+            <label>Hedef stok <input name="target_stock" type="number" min="1" value="{{ p.target_stock }}" required></label>
+            <label>Politika <select name="reorder_policy">
+              {% for policy in ['TARGET_GAP', 'MOVING_AVG'] %}<option value="{{ policy }}" {% if p.reorder_policy == policy %}selected{% endif %}>{{ policy }}</option>{% endfor %}
+            </select></label>
+            <label>Tedarikçi <select name="default_supplier_id">
+              <option value="">Tedarikçi yok</option>
+              {% for s in suppliers %}<option value="{{ s.id }}" {% if p.default_supplier_id == s.id %}selected{% endif %}>{{ s.full_name }}{% if not s.is_active %} (Pasif){% endif %}</option>{% endfor %}
+            </select></label>
+            <button type="submit">Güncelle</button>
+          </form>
+        </details></td>
+        {% endif %}
       </tr>
       {% endfor %}
     </tbody>
@@ -73,5 +93,17 @@ if (form) {
     } catch (err) { showMsg(err.message, true); }
   });
 }
+document.querySelectorAll('.editProductForm').forEach(editForm => {
+  editForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(editForm));
+    for (const key of ['selling_price', 'purchase_price', 'low_stock_limit', 'target_stock']) data[key] = Number(data[key]);
+    data.default_supplier_id = data.default_supplier_id ? Number(data.default_supplier_id) : null;
+    try {
+      await apiCall('/api/products/' + editForm.dataset.id, 'PATCH', data);
+      location.reload();
+    } catch (err) { showMsg(err.message, true); }
+  });
+});
 </script>
 {% endblock %}
