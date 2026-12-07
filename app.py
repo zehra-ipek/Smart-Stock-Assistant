@@ -116,6 +116,6 @@ def create_app(config_cls=Config, use_memory: bool = False) -> Flask:
 
 
 if __name__ == "__main__":
-    # Yerel hızlı demo için use_memory=True; MySQL kuruluysa False yapın.
-    application = create_app(use_memory=True)
+    # Use MySQL for persistent storage and desktop integration.
+    application = create_app(use_memory=False)
     application.run(debug=True, port=5000)
