@@ -177,21 +177,44 @@ Set the database password according to your local MySQL configuration.
 
 Do not commit real database passwords or production secrets to GitHub.
 
+
 ### Running Flask with MySQL
 
-After configuring the database, change the application initialization in `app.py` to:
+After completing the MySQL database setup, configure the database connection using the environment variables defined in `config.py`.
 
-```python
-application = create_app(use_memory=False)
-```
-
-Then run:
+For macOS (Zsh):
 
 ```bash
-python app.py
+read -s "DB_PASSWORD?MySQL password: "
+export DB_PASSWORD
 ```
 
-MySQL mode requires valid database records and user accounts. Automatic demo account initialization is provided by the In-Memory mode.
+Start the web application in persistent MySQL mode:
+
+```bash
+python -m flask --app 'app:create_app(use_memory=False)' run --port 5001
+```
+
+Open the following address:
+
+http://127.0.0.1:5001
+
+No modification to the source code is required.
+
+For a newly initialized database, launch the desktop application first to initialize the demonstration accounts and products.
+
+### Web and Desktop Integration
+
+Both interfaces can connect to the same `stokito_v2` MySQL database.
+
+Changes made through either interface are persisted in the database and become visible in the other interface after refreshing.
+
+Bidirectional integration was manually verified through sales transactions, inventory updates and CSV report exports.
+
+The default In-Memory web mode is intended for quick demonstrations and does not share data with the MySQL-based desktop application.
+
+For persistent storage and integrated demonstrations, use MySQL mode.
+
 
 ## 9. Running the Desktop Application
 
