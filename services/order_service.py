@@ -1,3 +1,35 @@
+from copy import deepcopy
+from math import isfinite
+from domain.models import SupplierOrder, SupplierOrderItem
+from domain.order_state import OrderStatus, validate_transition
+from repositories.interfaces import OrderRepository, ProductRepository, UserRepository, AlertRepository
+
+
+class OrderService:
+    def __init__(
+        self,
+        order_repo: OrderRepository,
+        product_repo: ProductRepository,
+        user_repo: UserRepository,
+        alert_repo: AlertRepository,
+    ):
+        self.order_repo = order_repo
+        self.product_repo = product_repo
+        self.user_repo = user_repo
+        self.alert_repo = alert_repo
+
+    def create_draft_order(self, created_by: int, supplier_id: int, raw_items: list[dict], notes: str = "") -> SupplierOrder:
+        supplier = self.user_repo.get_by_id(supplier_id)
+        if not supplier or supplier.role != "SUPPLIER" or not supplier.is_active:
+            raise ValueError("Geçerli bir tedarikçi seçilmelidir.")
+        if not raw_items:
+            raise ValueError("Sipariş en az bir ürün içermelidir.")
+
+        items: list[SupplierOrderItem] = []
+        total_cost = 0.0
+        seen = set()
+        for entry in raw_items:
+            pid = int(entry.get("product_id", 0))
             qty = int(entry.get("ordered_qty", 0))
             if pid in seen:
                 raise ValueError("Aynı ürün siparişte birden fazla bulunamaz.")
