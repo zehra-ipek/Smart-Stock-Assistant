@@ -1,34 +1,3 @@
-from domain.models import Product, Sale, SaleItem
-from domain.patterns import LowStockObserver, get_reorder_strategy
-from repositories.interfaces import ProductRepository, SaleRepository, AlertRepository
-from services.analytics_service import AnalyticsService
-
-
-class InventoryService:
-    def __init__(
-        self,
-        product_repo: ProductRepository,
-        sale_repo: SaleRepository,
-        alert_repo: AlertRepository,
-        analytics_service: AnalyticsService,
-        observers: list[LowStockObserver] | None = None,
-    ):
-        self.product_repo = product_repo
-        self.sale_repo = sale_repo
-        self.alert_repo = alert_repo
-        self.analytics = analytics_service
-        self.observers: list[LowStockObserver] = observers or []
-
-    def attach_observer(self, observer: LowStockObserver) -> None:
-        self.observers.append(observer)
-
-    def _notify_observers(self, product: Product) -> None:
-        avg_demand = self.analytics.moving_average_demand(product.id)
-        strategy = get_reorder_strategy(product.reorder_policy)
-        suggested_qty = strategy.calculate_order_quantity(product, avg_demand)
-        for obs in self.observers:
-            obs.on_low_stock(product, suggested_qty)
-
     def create_product(self, data: dict) -> Product:
         sku = str(data.get("sku", "")).strip().upper()
         name = str(data.get("name", "")).strip().title()
@@ -76,6 +45,8 @@ class InventoryService:
         if not product:
             raise KeyError("Ürün bulunamadı.")
 
+        product = copy(product)
+
         if "name" in data:
             product.name = str(data["name"]).strip().title()
         if "category" in data:
@@ -102,6 +73,13 @@ class InventoryService:
         if "default_supplier_id" in data:
             product.default_supplier_id = int(data["default_supplier_id"]) if data["default_supplier_id"] else None
 
+        if not product.name:
+            raise ValueError("Ürün adı zorunludur.")
+        if product.low_stock_limit < 0:
+            raise ValueError("Düşük stok limiti negatif olamaz.")
+        if product.target_stock < product.low_stock_limit:
+            raise ValueError("Hedef stok düşük stok limitinden küçük olamaz.")
+
         updated = self.product_repo.update(product)
         if updated.is_low_stock:
             self._notify_observers(updated)
@@ -113,12 +91,16 @@ class InventoryService:
         if not raw_items:
             raise ValueError("Satış sepeti boş olamaz.")
 
-        validated_products: list[tuple[Product, int]] = []
+        quantities: dict[int, int] = {}
         for entry in raw_items:
             pid = int(entry.get("product_id", 0))
             qty = int(entry.get("quantity", 0))
             if qty <= 0:
                 raise ValueError("Satış adedi en az 1 olmalıdır.")
+            quantities[pid] = quantities.get(pid, 0) + qty
+
+        validated_products: list[tuple[Product, int]] = []
+        for pid, qty in quantities.items():
             product = self.product_repo.get_by_id(pid)
             if not product:
                 raise KeyError(f"Ürün bulunamadı (ID={pid}).")
