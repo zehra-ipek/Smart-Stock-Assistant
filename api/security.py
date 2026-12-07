@@ -6,7 +6,11 @@ def get_current_user():
     user_id = session.get("user_id")
     if not user_id:
         return None
-    return current_app.extensions["repos"]["users"].get_by_id(user_id)
+    user = current_app.extensions["repos"]["users"].get_by_id(user_id)
+    if user is None or not user.is_active:
+        session.pop("user_id", None)
+        return None
+    return user
 
 
 def login_required(roles: set[str] | None = None):
